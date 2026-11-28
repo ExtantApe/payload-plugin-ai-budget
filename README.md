@@ -45,8 +45,12 @@ AI Budget for Payload: a ledger of every AI API call's tokens and cost, budgets 
 
 **On its own:** wrap each AI call in `withAiBudget`, and give it caps, a price table, a provider and `access.manage`. Without Notifications, the credits-out notice goes to your `onCreditsOut`. It doesn't depend on any other plugin.
 
+**Needs:** Payload `^3.80.0` as a peer dependency. No other EXTANT APE plugin is required.
+
 **Works with:**
 - **Notifications:** when it's installed, AI Budget registers its `ai-budget:credits-out` kind through `config.custom.notificationKinds` and sends the notice to the accounts in `notify` through `config.custom.notifications.notify`.
+
+**Color Theory:** none needed. It has no screens of its own, and its collections use Payload's standard admin, which takes Color Theory's admin colors when its `applyToAdmin` option is on.
 
 **Family:** none yet. The plugin families are a working draft, and AI Budget isn't in it.
 
