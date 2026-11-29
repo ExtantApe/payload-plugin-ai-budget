@@ -1,6 +1,6 @@
 {
   "name": "@extantape/payload-plugin-ai-budget",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI Budget for Payload: a ledger of every AI API call's tokens and cost, budgets per job, day and month that stop a job cleanly, and a clear pause when prepaid credits run out.",
   "homepage": "https://github.com/ExtantApe/payload-plugin-ai-budget#readme",
   "bugs": {
