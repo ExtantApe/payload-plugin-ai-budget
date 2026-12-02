@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `anthropicProvider.isNoCredit` reads the HTTP status from `status` or `statusCode` (the AI SDK's `APICallError` uses `statusCode`), and the response body from `error` or `data`. The rules are unchanged: a 402, a 4xx of type `billing_error`, or the 400 credit-balance message. A 429 rate limit, a 5xx and an error with no numeric status stay ordinary errors and pause nothing.
+- `onCreditsOut` now also receives `provider`, the name of the provider whose call ran out. The pause and the one-notice-per-run-out behavior were already in 0.1.1; a hook that throws is logged, and calls stay paused.
+- Tested: 45 integration tests with fake errors shaped like the SDKs'. The new one covers `statusCode` and `data` for each run-out kind, a 429 and a 500 that mention credit, a non-numeric status, the pause through the plugin with `statusCode`, the refused call that never reaches the provider, and one notice carrying the provider name. Not tested: a real API call, a real out-of-credit answer, the AI SDK itself (its error shape is copied from its documented fields), a real site.
+
 ## 0.1.1 (2026-11-29)
 
 **This is not a security release. A host that throws its own errors from a call must put the provider's HTTP status and response body on them, or a real run-out is recorded as an ordinary error.** Errors from the provider's SDK already carry both.

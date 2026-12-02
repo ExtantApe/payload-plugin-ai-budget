@@ -2,7 +2,7 @@
 
 AI Budget for Payload: a ledger of every AI API call's tokens and cost, budgets per job, day and month that stop a job cleanly, and a clear pause when prepaid credits run out.
 
-**Status:** 0.1.1 is the latest release (see [CHANGELOG.md](CHANGELOG.md)). 44 tests pass against Payload 3.92 with an in-memory MongoDB replica set, using fake answers shaped like Anthropic's (no real API is called) and a stand-in for the Notifications plugin. They cover the prices, the ledger and what it leaves out, every cap, fail-closed reads, the credits-out pause and probe, which errors count as a run-out, the notice and its fallbacks, the auto-reload suggestion, the summary and access, signed-out visitors included. No site uses it yet.
+**Status:** 0.1.1 is the latest release (see [CHANGELOG.md](CHANGELOG.md)). 45 tests pass against Payload 3.92 with an in-memory MongoDB replica set, using fake answers shaped like Anthropic's (no real API is called) and a stand-in for the Notifications plugin. They cover the prices, the ledger and what it leaves out, every cap, fail-closed reads, the credits-out pause and probe, which errors count as a run-out, the notice and its fallbacks, the auto-reload suggestion, the summary and access, signed-out visitors included. No site uses it yet.
 
 ## What it does
 
@@ -23,12 +23,12 @@ AI Budget for Payload: a ledger of every AI API call's tokens and cost, budgets 
   - Batch calls are half price, and Haiku prompts over 100,000 tokens use the long-prompt price.
   - Costs round up.
   - `costOf` is exported, so another tool can recompute and compare.
-- **Providers are adapters:** `usageOf(answer)` and `isNoCredit(error)`. `anthropicProvider` reads answers by shape, with no SDK. Another provider is a few lines.
+- **Providers are adapters:** `usageOf(answer)` and `isNoCredit(error)`. `anthropicProvider` reads answers by shape, with no SDK. It takes the HTTP status from `status` or `statusCode`, so errors from the Anthropic SDK and the AI SDK both work. Only a 402, a billing error type or the credit-balance 400 pauses; a 429 rate limit or a 5xx is an ordinary error. Another provider is a few lines.
 - **When the credits run out:**
   - the provider's billing error pauses every call (`CreditsOut`);
   - one call an hour from your `probeJob` (any job, if you don't name one) is let through to see if they're back, and only one worker probes at a time;
   - a successful probe resumes everything;
-  - one notice goes out per run-out, never one per refused call. It goes through the Notifications plugin when it's there (to the accounts in `notify`), else your `onCreditsOut`.
+  - one notice goes out per run-out, never one per refused call. It goes through the Notifications plugin when it's there (to the accounts in `notify`), else your `onCreditsOut({ provider, paused, lastMonthUSD, suggestMonthlyUSD, payload })`. A hook that throws is logged and calls stay paused.
   - The notice lists what's paused and last month's spend.
   - After a run-out in each of three months in a row, it also suggests a capped monthly auto-reload: the highest of those months, rounded up to the next $5, and never above `maxSuggestionUSD`. The plugin never sets anything up.
 - **`spendSummary(payload)`**, for a spend card:

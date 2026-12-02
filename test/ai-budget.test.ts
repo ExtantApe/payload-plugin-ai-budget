@@ -213,6 +213,31 @@ describe('telling a run-out from any other error', () => {
     expect(out(apiError(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'))).toBe(true)
   })
 
+  it('reads statusCode as the status, as the AI SDK’s errors carry it, with the body on `data`', async () => {
+    const sdk = (statusCode: number | undefined, type: string, message: string) => Object.assign(new Error(message), { statusCode, data: { type: 'error', error: { type, message } } })
+    expect(out(sdk(402, 'api_error', 'Payment required.'))).toBe(true)
+    expect(out(sdk(403, 'billing_error', 'This account is on hold.'))).toBe(true)
+    expect(out(sdk(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'))).toBe(true)
+    expect(out(Object.assign(new Error('x'), { statusCode: 402 }))).toBe(true)
+    // Ordinary rate limits, server errors and a missing status stay ordinary.
+    expect(out(sdk(429, 'rate_limit_error', 'Rate limit reached.'))).toBe(false)
+    expect(out(sdk(429, 'rate_limit_error', 'Your credit balance is too low for this rate.'))).toBe(false)
+    expect(out(sdk(500, 'billing_error', 'Your credit balance is too low.'))).toBe(false)
+    expect(out(sdk(undefined, 'billing_error', 'Your credit balance is too low.'))).toBe(false)
+    expect(out(Object.assign(new Error('x'), { statusCode: '402' }))).toBe(false)
+    // Through the plugin: a statusCode 402 pauses and tells once, with the provider's name; a statusCode 429 pauses nothing.
+    const limited = sdk(429, 'rate_limit_error', 'Rate limit reached.')
+    await expect(withAiBudget(payload, { job: 'translate', run: run() }, async () => { throw limited })).rejects.toBe(limited)
+    expect(told).toHaveLength(0)
+    await expect(withAiBudget(payload, { job: 'translate', run: run() }, async () => { throw sdk(402, 'api_error', 'Payment required.') })).rejects.toBeInstanceOf(CreditsOut)
+    expect(told).toHaveLength(1)
+    expect(told[0]!.provider).toBe('anthropic')
+    const call = vi.fn(answer())
+    await expect(withAiBudget(payload, { job: 'translate', run: run() }, call)).rejects.toBeInstanceOf(CreditsOut)
+    expect(call).not.toHaveBeenCalled()
+    expect(told).toHaveLength(1)
+  })
+
   it('reads a 500 that mentions billing as an ordinary error, and pauses nothing', async () => {
     const failing = apiError(500, 'api_error', 'The billing service could not take payment.')
     expect(out(failing)).toBe(false)
