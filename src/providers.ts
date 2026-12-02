@@ -33,7 +33,11 @@ export const anthropicProvider: AiProvider = {
     type Body = { error?: { type?: unknown; message?: unknown } | null; type?: unknown; message?: unknown } | null
     const e = error as { status?: unknown; statusCode?: unknown; error?: Body; data?: Body }
     const status = typeof e.status === 'number' ? e.status : e.statusCode
-    // No status means the provider never answered. A 5xx is the provider's own trouble, whatever it says about billing.
+    // Only a number counts as a status. `status` is used when it is a number, otherwise `statusCode` is read, so
+    // { status: '500', statusCode: 402 } reads as a 402. Any number from 400 up to 499 passes the range check below,
+    // including NaN and a fraction such as 403.5, and then needs a 402 or a billing body to count. That errs safe:
+    // an odd number can pause. No numeric status means the provider never
+    // answered. A 5xx is the provider's own trouble, whatever it says about billing.
     if (typeof status !== 'number' || status < 400 || status > 499) return false
     if (status === 402) return true
     const body = e.error && typeof e.error === 'object' ? e.error : e.data && typeof e.data === 'object' ? e.data : null

@@ -2,6 +2,15 @@
 
 Kept by this repo's maintainers: after each feature or fix, and at least every 14 days while it changes. Newest first.
 
+## 2026-12-02: review of the statusCode and data change
+
+Suite: 45 tests, no new ones. This pass changes a code comment only.
+
+- Covered: the new `statusCode` and `data` shapes for each run-out kind, a 429 and a 500 that mention credit, a non-numeric status, the pause through the plugin with `statusCode`, the refused call that never reaches the provider, and one notice carrying the provider name (the `telling a run-out from any other error` group and the pause tests).
+- Documented, not changed: the comment in `isNoCredit` now says what the code does. A number from 400 to 499 passes the range check, NaN and a fraction such as 403.5 included, and then needs a 402 or a billing body to count. When `status` isn't a number, `statusCode` is read, so `{ status: '500', statusCode: 402 }` pauses. Both err safe.
+- Gaps skipped: tests for NaN, a fraction and a string `status` beside a numeric `statusCode`. They pin odd shapes no provider sends, and the safe direction is already the one the code takes. Add them if the range check is ever tightened.
+- Still not covered: a real out-of-credit answer, the AI SDK itself and a real site.
+
 ## 2026-11-26: which errors count as a run-out
 
 A wrong read here pauses every job for up to an hour, tells the owner and counts the month as a run-out, so each refusal has its own test.
