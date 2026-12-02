@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A status that is a string of digits only (`'402'`) now reads as that number, from `status` or `statusCode`, so a provider error with a string `'402'` status and no `statusCode` pauses calls like a 402 instead of failing open. The same goes for the other statuses the code checks (a `'403'` or `'400'` with a billing body). A string that is not only digits (`'402x'`, `'payment'`, `' 402'`, `'-402'`) is still no status. `status` is used when it reads as a status, otherwise `statusCode`, so `{ status: '500', statusCode: 402 }` is now a 500 and an ordinary error. A status of NaN or a fraction such as 403.5 still passes the 4xx range check and needs a 402 or a billing body to count, which errs safe. Tested: typecheck and all 47 tests pass, including a string `'402'` on `status` and on `statusCode` (paused, one notice, the next call refused before it reaches the provider), a number 402, and `'402x'`, `'payment'`, `' 402'`, `'-402'`, `'4.02e2'` and an empty string (ordinary errors, nothing paused). Not tested: a real provider sending a string status.
+- `anthropicProvider.isNoCredit` reads the HTTP status from `status` or `statusCode` (the AI SDK's `APICallError` uses `statusCode`), and the response body from `error` or `data`. The rules are unchanged: a 402, a 4xx of type `billing_error`, or the 400 credit-balance message. A 429 rate limit, a 5xx and an error with no numeric status stay ordinary errors and pause nothing.
+- `onCreditsOut` now also receives `provider`, the name of the provider whose call ran out. The pause and the one-notice-per-run-out behavior were already in 0.1.1; a hook that throws is logged, and calls stay paused.
+- Tested: 47 integration tests with fake errors shaped like the SDKs'. The new one covers `statusCode` and `data` for each run-out kind, a 429 and a 500 that mention credit, a non-numeric status, the pause through the plugin with `statusCode`, the refused call that never reaches the provider, and one notice carrying the provider name. Not tested: a real API call, a real out-of-credit answer, the AI SDK itself (its error shape is copied from its documented fields), a real site.
+
 ## 0.1.1 (2026-11-29)
 
 **This is not a security release. A host that throws its own errors from a call must put the provider's HTTP status and response body on them, or a real run-out is recorded as an ordinary error.** Errors from the provider's SDK already carry both.
