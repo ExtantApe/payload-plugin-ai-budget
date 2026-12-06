@@ -108,7 +108,7 @@ async function guide(payload: Payload, now: Date, runOutMonths: string[]) {
   return { lastMonthUSD, suggestMonthlyUSD: Math.min(rounded, o.maxSuggestionUSD) }
 }
 
-async function creditsRanOut(payload: Payload, now: Date) {
+async function creditsRanOut(payload: Payload, now: Date, provider: string) {
   const o = configOf(payload)
   const state = await loadState(payload)
   const months = [...new Set([...((state.runOutMonths as string[] | undefined) ?? []), monthKey(now)])].slice(-12)
@@ -140,7 +140,7 @@ async function creditsRanOut(payload: Payload, now: Date) {
   }
   if (!sent && o.onCreditsOut) {
     try {
-      await o.onCreditsOut({ paused, lastMonthUSD: g.lastMonthUSD, suggestMonthlyUSD: g.suggestMonthlyUSD, payload })
+      await o.onCreditsOut({ provider, paused, lastMonthUSD: g.lastMonthUSD, suggestMonthlyUSD: g.suggestMonthlyUSD, payload })
       sent = true
     } catch (error) {
       payload.logger.error({ err: { name: (error as Error)?.name }, msg: 'ai-budget: onCreditsOut failed' })
@@ -202,7 +202,7 @@ export async function withAiBudget<T>(payload: Payload, args: { job: string; run
     }
     if (noCredit) {
       await record(payload, { job: args.job, run: args.run, provider: provider.name, refusal: 'no-credit', costMicros: 0 })
-      await creditsRanOut(payload, now)
+      await creditsRanOut(payload, now, provider.name)
       throw new CreditsOut()
     }
     await record(payload, { job: args.job, run: args.run, provider: provider.name, refusal: 'error', costMicros: 0 })

@@ -31,7 +31,7 @@ export type AiBudgetOptions = {
   /** The cheapest job: while credits are out, one call an hour from it is let through to see if they're back. */
   probeJob?: string
   /** When credits run out, without the Notifications plugin: tell the owner. */
-  onCreditsOut?: (args: { paused: string[]; lastMonthUSD: number; suggestMonthlyUSD: number | null; payload: Payload }) => void | Promise<void>
+  onCreditsOut?: (args: { provider: string; paused: string[]; lastMonthUSD: number; suggestMonthlyUSD: number | null; payload: Payload }) => void | Promise<void>
   /** Who's told through Notifications when credits run out (account ids). */
   notify?: (string | number)[]
   /** The most an auto-reload suggestion may be without the owner's yes. Default: the monthly cap. */
