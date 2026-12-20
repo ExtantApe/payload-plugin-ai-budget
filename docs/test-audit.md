@@ -2,6 +2,12 @@
 
 Kept by this repo's maintainers: after each feature or fix, and at least every 14 days while it changes. Newest first.
 
+## 2026-12-20: thin-suite pass
+
+Tests only, no `src/` changes. Added `test/pure.test.ts`, 31 tests that need no database: `costOf` (longest model match, cache and batch prices, the long-context line, unknown models, bad counts, rounding), `checkPrices`, `anthropicProvider.usageOf`, the start-up checks and what the plugin adds (slugs, group, defaults, notice kind and email), and the collections' access. Ten mutations in a copy of the source (price matching, dearest row, long-context line, cache default, rounding, cap limit, group name, usage shape, suggestion default, manager check) were each caught by a new test.
+
+This run was in the cloud because no device was linked.
+
 ## 2026-12-02: review of the statusCode and data change
 
 Suite: 47 tests, two new ones. A string status of digits now reads as that number (a code change in `isNoCredit`).
